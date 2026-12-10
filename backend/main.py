@@ -6,7 +6,7 @@ from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.5.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.6.0")
 
 
 class SimulationRequest(BaseModel):
