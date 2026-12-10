@@ -6,7 +6,7 @@ from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.3.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.4.0")
 
 
 class SimulationRequest(BaseModel):
@@ -66,3 +66,22 @@ def run_thermal(req: ThermalRequest):
         return thermal(**req.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+import csv
+import io
+from fastapi.responses import Response
+from .batch import generate
+
+class BatchRequest(BaseModel):
+    count: int = Field(default=100, ge=1, le=1000)
+    seed: int = Field(default=42, ge=0, le=2147483647)
+
+@app.post("/batch.csv")
+def batch_csv(req: BatchRequest):
+    rows = generate(req.count, req.seed)
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    return Response(stream.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=gravitech-synthetic.csv"})
