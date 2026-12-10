@@ -17,7 +17,7 @@ def test_simulation_persists(tmp_path, monkeypatch):
 def test_dashboard():
     with TestClient(app) as client:
         assert client.get("/").status_code == 200
-        assert "GraviTech Suite 0.9" in client.get("/").text
+        assert "GraviTech Suite 1.0 RC" in client.get("/").text
 
 def test_analytics(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB", tmp_path / "analytics.sqlite3")
@@ -51,3 +51,15 @@ def test_public_routes():
         assert client.get("/logo.svg").status_code == 200
         assert client.get("/legacy").status_code == 404
         assert client.get("/health").json()["status"] == "ok"
+
+
+def test_thermal_and_ml_endpoints():
+    with TestClient(app) as client:
+        heat = client.post("/thermal", json={"cooling_w_k":0}).json()
+        assert abs(heat["final_temperature_c"]-32)<1e-8
+        metrics = client.get("/ml/metrics").json()
+        assert metrics["source"] == "synthetic"
+        assert metrics["test_count"] == 250
+        result = client.post("/ml/predict", json={})
+        assert result.status_code == 200
+        assert set(result.json()["prediction"]) == set(result.json()["reference"])
