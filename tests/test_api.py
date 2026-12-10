@@ -17,4 +17,15 @@ def test_simulation_persists(tmp_path, monkeypatch):
 def test_dashboard():
     with TestClient(app) as client:
         assert client.get("/").status_code == 200
-        assert "GraviTech Suite 0.6" in client.get("/").text
+        assert "GraviTech Suite 0.7" in client.get("/").text
+
+def test_analytics(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB", tmp_path / "analytics.sqlite3")
+    with TestClient(app) as client:
+        assert client.get("/analytics").json()["count"] == 0
+        for planet in ("earth", "mars"):
+            assert client.post("/simulate", json={"planet": planet, "initial_altitude_m": 10}).status_code == 200
+        data = client.get("/analytics?planet=mars").json()
+        assert data["count"] == 1
+        assert data["metrics"]["altitude_m"]["std"] == 0
+        assert client.get("/analytics?planet=invalid").status_code == 422
