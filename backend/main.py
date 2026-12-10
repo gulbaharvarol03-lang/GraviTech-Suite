@@ -6,7 +6,7 @@ from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.7.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.8.0")
 
 
 class SimulationRequest(BaseModel):
@@ -116,3 +116,12 @@ from .analytics import analyze
 @app.get("/analytics")
 def analytics(planet: Literal["earth", "mars", "moon"] | None = None, landed: bool | None = None):
     return analyze(database.history(), planet, landed)
+
+
+from .reports import csv_report, pdf_report
+
+@app.get("/reports/{format}")
+def report(format: Literal["pdf", "csv"], planet: Literal["earth", "mars", "moon"] | None = None, landed: bool | None = None):
+    data = analyze(database.history(), planet, landed)
+    content = pdf_report(data) if format == "pdf" else csv_report(data)
+    return Response(content, media_type="application/pdf" if format == "pdf" else "text/csv", headers={"Content-Disposition": f"attachment; filename=gravitech-report.{format}"})
