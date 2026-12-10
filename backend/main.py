@@ -6,7 +6,7 @@ from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.4.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.5.0")
 
 
 class SimulationRequest(BaseModel):
@@ -85,3 +85,27 @@ def batch_csv(req: BatchRequest):
     writer.writeheader()
     writer.writerows(rows)
     return Response(stream.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=gravitech-synthetic.csv"})
+
+
+from typing import Literal
+from .ml import trained, predict
+
+class PredictionRequest(BaseModel):
+    planet: Literal["earth", "mars", "moon"] = "earth"
+    mass_kg: float = Field(default=100, ge=50, le=500)
+    thrust_newtons: float = Field(default=981, ge=0, le=5000)
+    power_w: float = Field(default=10000, ge=1000, le=100000)
+    loss_fraction: float = Field(default=.2, ge=.05, le=.5)
+    cooling_w_k: float = Field(default=50, ge=0, le=500)
+    duration_s: float = Field(default=10, ge=5, le=60)
+
+@app.get("/ml/metrics")
+def ml_metrics():
+    return trained()[1]
+
+@app.post("/ml/predict")
+def ml_predict(req: PredictionRequest):
+    row = req.model_dump()
+    motion = simulate(SimulationInput(planet=req.planet, mass_kg=req.mass_kg, thrust_newtons=req.thrust_newtons, initial_altitude_m=10, duration_s=req.duration_s, step_s=.5))
+    heat = thermal(req.power_w, req.loss_fraction, 10000, req.cooling_w_k, 20, 20, req.duration_s)
+    return {"source": "synthetic", "prediction": predict(row), "reference": {"net_acceleration_m_s2": motion["net_acceleration_m_s2"], "final_altitude_m": motion["points"][-1]["altitude_m"], "final_temperature_c": heat["final_temperature_c"]}}
