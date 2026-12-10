@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraviTech Suite - Tasarım Labı & Analiz Portalı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#0f172a',
+                            panel: '#1e293b',
+                            accent: '#06b6d4',
+                            green: '#10b981',
+                            red: '#ef4444',
+                            text: '#e2e8f0',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code:wght@400;600&display=swap');
+        
+        body {
+            background-color: #050b14;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(6, 182, 212, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.05), transparent 25%);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+
+        input[type=range] {
+            accent-color: #06b6d4;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .neon-text-blue {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        
+        .tab-active {
+            background-color: rgba(6, 182, 212, 0.2);
+            color: #06b6d4;
+            border-color: rgba(6, 182, 212, 0.3);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+        }
+        .tab-inactive {
+            color: #94a3b8;
+            border-color: transparent;
+        }
+        .tab-inactive:hover {
+            color: white;
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+
+        /* Blinking Cursor for Terminal */
+        .blink-cursor::after {
+            content: '_';
+            animation: blink 1s step-end infinite;
+            color: #06b6d4;
+            font-weight: bold;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* View Transitions */
+        .view-container {
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .view-hidden {
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+        }
+        .view-visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans overflow-x-hidden selection:bg-cyber-accent selection:text-white">
+
+    <!-- Header -->
+    <header class="glass-panel border-b border-slate-700/50 sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <svg class="w-8 h-8 text-cyber-accent animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path></svg>
+                    <h1 class="text-2xl font-bold text-white tracking-wider neon-text-blue uppercase">GraviTech<span class="text-cyber-accent font-light">Suite</span></h1>
+                </div>
+                <nav class="flex gap-1 bg-slate-800/50 p-1 rounded-lg border border-slate-700/50">
+                    <button id="btn-tab-design" class="px-4 py-2 rounded-md border font-medium text-sm transition-all tab-active">Tasarım Labı</button>
+                    <button id="btn-tab-analysis" class="px-4 py-2 rounded-md border font-medium text-sm transition-all tab-inactive">Analiz Portalı</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content wrapper -->
+    <main class="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
+        
+        <!-- ================= TASARIM LABI VIEW ================= -->
+        <div id="view-design" class="view-container view-visible flex flex-col lg:flex-row gap-8 absolute inset-0 pt-8 px-4 sm:px-6 lg:px-8">
+            <!-- Control Panel (Left) -->
+            <aside class="w-full lg:w-1/3 xl:w-1/4 space-y-6 flex flex-col">
+                <div class="glass-panel p-6 rounded-xl shadow-2xl relative overflow-hidden flex-1">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-cyber-accent"></div>
+                    
+                    <h2 class="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-cyber-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        Sistem Parametreleri
+                    </h2>
+
+                    <div class="space-y-5">
+                        <!-- Preset Selection -->
+                        <div>
+                            <label for="preset-select" class="block text-sm font-medium text-slate-300 mb-2">Motor Şablonu Seç</label>
+                            <div class="relative">
+                                <select id="preset-select" class="block w-full pl-3 pr-10 py-2.5 text-base border-slate-600 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-cyber-accent focus:border-cyber-accent sm:text-sm rounded-lg appearance-none cursor-pointer transition-colors duration-300">
+                                    <option value="default">Varsayılan Ayarlar</option>
+                                    <option value="eco">Eko-Sürüş (Eco-Drive)</option>
+                                    <option value="hyper">Hiper-İtki (Hyper-Thrust)</option>
+                                    <option value="overheat">Termal Kararsızlık (Overheat Test)</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Planet Selection -->
+                        <div>
+                            <label for="planet-select" class="block text-sm font-medium text-slate-300 mb-2">Referans Gezegen</label>
+                            <div class="relative">
+                                <select id="planet-select" class="block w-full pl-3 pr-10 py-2.5 text-base border-slate-600 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-cyber-accent focus:border-cyber-accent sm:text-sm rounded-lg appearance-none cursor-pointer transition-colors duration-300">
+                                    <option value="9.81">Dünya (9.81 m/s²)</option>
+                                    <option value="3.71">Mars (3.71 m/s²)</option>
+                                    <option value="1.62">Ay (1.62 m/s²)</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="h-px bg-slate-700/50 my-4"></div>
+
+                        <!-- Sliders -->
+                        <div class="space-y-6">
+                            <!-- Frequency -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="freq-slider" class="text-sm font-medium text-slate-300">Çekirdek Frekansı</label>
+                                    <span class="text-xs font-mono text-cyber-accent bg-cyber-accent/10 px-2 py-1 rounded"><span id="freq-val">550</span> Hz</span>
+                                </div>
+                                <input type="range" id="freq-slider" min="100" max="1000" value="550" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>100</span><span>1000</span></div>
+                            </div>
+
+                            <!-- Energy -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="energy-slider" class="text-sm font-medium text-slate-300">Enerji Girişi</label>
+                                    <span class="text-xs font-mono text-amber-400 bg-amber-400/10 px-2 py-1 rounded"><span id="energy-val">250</span> kW</span>
+                                </div>
+                                <input type="range" id="energy-slider" min="10" max="500" value="250" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer" style="accent-color: #fbbf24;">
+                                <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>10</span><span>500</span></div>
+                            </div>
+
+                            <!-- Mass Density -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="mass-slider" class="text-sm font-medium text-slate-300">Negatif Kütle Yoğunluğu</label>
+                                    <span class="text-xs font-mono text-purple-400 bg-purple-400/10 px-2 py-1 rounded"><span id="mass-val">50</span> mg/cm³</span>
+                                </div>
+                                <input type="range" id="mass-slider" min="1" max="100" value="50" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer" style="accent-color: #c084fc;">
+                                <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>1</span><span>100</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 flex flex-col gap-3">
+                        <div class="flex gap-2">
+                            <button id="btn-start" class="flex-1 relative inline-flex items-center justify-center px-2 py-3 text-xs sm:text-sm font-bold text-white transition-all duration-200 bg-cyber-green rounded-lg hover:bg-emerald-400 hover:shadow-[0_0_15px_rgba(16,185,129,0.4)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyber-green focus:ring-offset-slate-900 overflow-hidden group">
+                                <span class="absolute w-0 h-0 transition-all duration-500 ease-out bg-white rounded-full group-hover:w-56 group-hover:h-56 opacity-10"></span>
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                <span id="btn-start-text">Simülasyon Başlat</span>
+                            </button>
+                            <button id="btn-ai-predict" class="flex-1 relative inline-flex items-center justify-center px-2 py-3 text-xs sm:text-sm font-bold text-white transition-all duration-200 bg-blue-600 rounded-lg hover:bg-blue-400 hover:shadow-[0_0_15px_rgba(37,99,235,0.4)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 focus:ring-offset-slate-900 overflow-hidden">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                AI Risk Analizi
+                            </button>
+                        </div>
+                        <button id="btn-reset" class="w-full inline-flex items-center justify-center px-8 py-2.5 text-sm font-semibold text-cyber-red transition-all duration-200 bg-transparent border border-cyber-red/50 rounded-lg hover:bg-cyber-red/10 hover:border-cyber-red hover:shadow-[0_0_15px_rgba(239,68,68,0.2)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyber-red focus:ring-offset-slate-900">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            Parametreleri Sıfırla
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Display Area -->
+            <section class="w-full lg:w-2/3 xl:w-3/4 flex flex-col gap-6">
+                
+                <!-- Status Bar -->
+                <div class="glass-panel p-4 rounded-xl flex items-center justify-between shadow-lg">
+                    <div class="flex items-center gap-3">
+                        <span class="text-slate-400 text-sm font-medium uppercase tracking-wider">Sistem Durumu:</span>
+                        <div id="status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-slate-700 text-slate-300 border border-slate-600 transition-colors duration-300">
+                            <span class="w-2 h-2 rounded-full bg-slate-400 mr-2 animate-pulse status-indicator transition-colors duration-300"></span>
+                            <span id="status-text">Beklemede</span>
+                        </div>
+                    </div>
+                    <div class="hidden sm:flex gap-4 text-xs font-mono text-slate-500">
+                        <div>SYS.TIME: <span id="sys-time" class="text-slate-300">00:00:00</span></div>
+                        <div>UPLINK: <span class="text-cyber-accent blink-cursor">OK</span></div>
+                    </div>
+                </div>
+
+                <!-- Live Chart Area -->
+                <div class="glass-panel p-4 rounded-xl shadow-lg h-64 lg:h-80 flex flex-col relative group">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-cyber-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                            Canlı Simülasyon Analizi
+                        </h3>
+                    </div>
+                    <div class="flex-1 w-full relative">
+                        <canvas id="liveChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Terminal Area -->
+                <div class="flex-1 glass-panel rounded-xl shadow-lg flex flex-col border border-slate-700 overflow-hidden min-h-[250px]">
+                    <div class="bg-black/60 border-b border-slate-800 px-4 py-2 flex items-center justify-between">
+                        <span class="text-xs font-mono text-slate-400">TELEMETRİ_LOG_v2.4</span>
+                        <div class="flex gap-1.5">
+                            <div class="w-3 h-3 rounded-full bg-slate-700"></div>
+                            <div class="w-3 h-3 rounded-full bg-slate-700"></div>
+                            <div class="w-3 h-3 rounded-full bg-slate-700"></div>
+                        </div>
+                    </div>
+                    <div class="bg-[#050505] p-4 flex-1 overflow-y-auto font-mono text-xs sm:text-sm text-slate-300 terminal-scroll relative" id="terminal-output">
+                        <!-- Logs will appear here -->
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- ================= ANALİZ PORTALI VIEW ================= -->
+        <div id="view-analysis" class="view-container view-hidden flex flex-col gap-6 absolute inset-0 pt-8 px-4 sm:px-6 lg:px-8">
+            
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- Filters & Charts (Left) -->
+                <aside class="w-full lg:w-1/4 space-y-6 flex flex-col">
+                    <div class="glass-panel p-6 rounded-xl shadow-2xl relative overflow-hidden">
+                        <h2 class="text-lg font-semibold text-white mb-6">Veri Filtreleme</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Gezegen</label>
+                                <select id="filter-planet" class="block w-full py-2 px-3 border-slate-600 bg-slate-800 text-white rounded-lg focus:outline-none focus:ring-1 focus:ring-cyber-accent transition-colors">
+                                    <option value="all">Tümü</option>
+                                    <option value="Dünya">Dünya</option>
+                                    <option value="Mars">Mars</option>
+                                    <option value="Ay">Ay</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-2">Durum</label>
+                                <select id="filter-status" class="block w-full py-2 px-3 border-slate-600 bg-slate-800 text-white rounded-lg focus:outline-none focus:ring-1 focus:ring-cyber-accent transition-colors">
+                                    <option value="all">Tümü</option>
+                                    <option value="Kararlı">Kararlı</option>
+                                    <option value="Kritik Hata">Kritik Hata</option>
+                                    <option value="Dalgalı">Dalgalı</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chart 1: Status Doughnut -->
+                    <div class="glass-panel p-4 rounded-xl shadow-2xl h-56 flex flex-col">
+                        <h3 class="text-sm font-semibold text-slate-300 mb-2 text-center">Motor Durum Dağılımı</h3>
+                        <div class="flex-1 relative w-full">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Planet Avg Acceleration Bar -->
+                    <div class="glass-panel p-4 rounded-xl shadow-2xl h-56 flex flex-col">
+                        <h3 class="text-sm font-semibold text-slate-300 mb-2 text-center">Ortalama Net İvme (m/s²)</h3>
+                        <div class="flex-1 relative w-full">
+                            <canvas id="planetChart"></canvas>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Table Area (Right) -->
+                <section class="w-full lg:w-3/4 flex flex-col">
+                    <div class="glass-panel p-6 rounded-xl shadow-lg flex-1 overflow-hidden flex flex-col min-h-[500px]">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-slate-700/50 pb-3 gap-3">
+                            <div class="flex items-center gap-3">
+                                <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-cyber-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                                    Simülasyon Log Kayıtları
+                                </h2>
+                                <span class="text-xs text-slate-400 font-mono bg-slate-800/80 px-2 py-1 rounded" id="table-count-info">Gösterilen: 0</span>
+                            </div>
+                            <button id="btn-export-csv" class="inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold text-cyber-accent border border-cyber-accent/40 rounded hover:bg-cyber-accent/10 transition-colors shadow-[0_0_10px_rgba(6,182,212,0.1)] focus:outline-none">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Verileri CSV İndir
+                            </button>
+                        </div>
+                        
+                        <div class="overflow-y-auto flex-1 rounded-lg border border-slate-700/60 terminal-scroll">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-800/80 sticky top-0 z-10">
+                                    <tr>
+                                        <th class="px-4 py-3 font-semibold">Tarih/Saat</th>
+                                        <th class="px-4 py-3 font-semibold">Gezegen</th>
+                                        <th class="px-4 py-3 font-semibold text-right">Frekans (Hz)</th>
+                                        <th class="px-4 py-3 font-semibold text-right">Enerji (kW)</th>
+                                        <th class="px-4 py-3 font-semibold text-right">Yoğunluk</th>
+                                        <th class="px-4 py-3 font-semibold text-right">Net İvme</th>
+                                        <th class="px-4 py-3 font-semibold">Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="log-table-body" class="divide-y divide-slate-700/50 bg-[#050505]/40 font-mono text-xs">
+                                    <!-- Rows generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- AI Predictive Analytics Panel -->
+            <div class="w-full glass-panel border border-cyber-accent/30 p-6 rounded-xl relative overflow-hidden shadow-[0_0_20px_rgba(6,182,212,0.1)] group transition-all duration-500 hover:shadow-[0_0_30px_rgba(6,182,212,0.25)] hover:border-cyber-accent/60">
+                <div class="absolute -top-16 -left-16 w-48 h-48 bg-cyber-accent/10 blur-3xl rounded-full pointer-events-none transition-opacity duration-700 group-hover:bg-cyber-accent/20"></div>
+                <div class="absolute -bottom-16 -right-16 w-48 h-48 bg-cyber-green/10 blur-3xl rounded-full pointer-events-none transition-opacity duration-700 group-hover:bg-cyber-green/20"></div>
+                
+                <div class="flex flex-col lg:flex-row gap-8 relative z-10">
+                    <!-- Text & Metrics -->
+                    <div class="lg:w-1/2 flex flex-col justify-center space-y-4">
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            <svg class="w-6 h-6 text-cyber-accent animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            AI Predictive Analytics
+                            <span class="text-[10px] ml-2 bg-cyber-accent/20 text-cyber-accent px-2 py-0.5 rounded border border-cyber-accent/30 font-mono uppercase tracking-wider">XGBoost+RF Core</span>
+                        </h3>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Yapay zeka modelimiz, motor parametrelerinizi analiz ederek termal kararsızlık ve çöküş risklerini <strong class="text-cyber-green neon-text-blue">%96.4 doğrulukla</strong> önceden tahmin edebilmektedir.
+                        </p>
+                        <div class="flex gap-4 pt-2">
+                            <div class="bg-slate-800/80 border border-slate-700/50 p-4 rounded-lg flex-1 text-center shadow-inner">
+                                <div class="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wider">Model Accuracy</div>
+                                <div class="text-3xl font-mono text-cyber-green font-bold">%96.4</div>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700/50 p-4 rounded-lg flex-1 text-center shadow-inner">
+                                <div class="text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wider">F1-Score</div>
+                                <div class="text-3xl font-mono text-cyber-accent font-bold">0.95</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Confusion Matrix -->
+                    <div class="lg:w-1/2 flex flex-col justify-center">
+                        <div class="text-xs text-slate-400 mb-3 uppercase tracking-wider font-semibold text-center">Confusion Matrix (Test Verisi N=10,000)</div>
+                        <div class="w-full border border-slate-700/60 rounded-lg overflow-hidden text-sm text-center bg-slate-800/40 shadow-inner">
+                            <div class="grid grid-cols-3 bg-slate-800/80 font-semibold text-slate-300 border-b border-slate-700/60">
+                                <div class="p-3 border-r border-slate-700/60">Tahmin &rarr;<br>Gerçek &darr;</div>
+                                <div class="p-3 border-r border-slate-700/60 text-emerald-400 flex items-center justify-center">Kararlı</div>
+                                <div class="p-3 text-red-400 flex items-center justify-center">Hata</div>
+                            </div>
+                            <div class="grid grid-cols-3 border-b border-slate-700/60">
+                                <div class="p-3 border-r border-slate-700/60 bg-slate-800/60 text-left font-semibold text-slate-300 flex items-center">Kararlı</div>
+                                <div class="p-3 border-r border-slate-700/60 bg-emerald-900/20 text-emerald-300 font-mono text-lg transition-colors hover:bg-emerald-900/40">6,420 <span class="text-[10px] text-emerald-500 block">TP</span></div>
+                                <div class="p-3 bg-red-900/10 text-red-300 font-mono text-lg transition-colors hover:bg-red-900/30">150 <span class="text-[10px] text-red-500 block">FN</span></div>
+                            </div>
+                            <div class="grid grid-cols-3">
+                                <div class="p-3 border-r border-slate-700/60 bg-slate-800/60 text-left font-semibold text-slate-300 flex items-center">Hata</div>
+                                <div class="p-3 border-r border-slate-700/60 bg-red-900/10 text-red-300 font-mono text-lg transition-colors hover:bg-red-900/30">210 <span class="text-[10px] text-red-500 block">FP</span></div>
+                                <div class="p-3 bg-emerald-900/20 text-emerald-300 font-mono text-lg transition-colors hover:bg-emerald-900/40">3,220 <span class="text-[10px] text-emerald-500 block">TN</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setup Chart.js global defaults
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = "'Fira Code', 'monospace'";
+            Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.1)';
+
+            // Data Store
+            let testLogs = [
+                { dt: "2042-10-15 08:22:10", pName: "Dünya", f: 550, e: 250, m: 50, a: -4.31, stat: "Kritik Hata (Çöküş / Yere Çakılma)", type: "Kritik Hata" },
+                { dt: "2042-10-15 08:35:45", pName: "Mars", f: 800, e: 300, m: 30, a: 1.09, stat: "Kritik Hata (Kontrolsüz İrtifa Artışı / Atmosfer Dışı)", type: "Kritik Hata" },
+                { dt: "2042-10-16 09:12:05", pName: "Ay", f: 200, e: 100, m: 40, a: -0.02, stat: "Kararlı (Yörüngede Sabit)", type: "Kararlı" },
+                { dt: "2042-10-16 11:45:22", pName: "Dünya", f: 950, e: 450, m: 60, a: 1.59, stat: "Dalgalı (Termal Kararsızlık)", type: "Dalgalı" },
+                { dt: "2042-10-17 14:20:00", pName: "Dünya", f: 100, e: 40, m: 10, a: -9.61, stat: "Kritik Hata (Yetersiz Güç)", type: "Kritik Hata" },
+                { dt: "2042-10-18 16:33:11", pName: "Mars", f: 500, e: 200, m: 40, a: 0.29, stat: "Kararlı (Yörüngede Sabit)", type: "Kararlı" },
+                { dt: "2042-10-19 07:11:54", pName: "Ay", f: 150, e: 80, m: 50, a: -0.12, stat: "Kararlı (Yörüngede Sabit)", type: "Kararlı" },
+                { dt: "2042-10-19 10:25:33", pName: "Dünya", f: 900, e: 350, m: 60, a: 0.99, stat: "Kararlı (Yörüngede Sabit)", type: "Kararlı" },
+                { dt: "2042-10-20 08:15:20", pName: "Mars", f: 800, e: 200, m: 90, a: 10.69, stat: "Kritik Hata (Kontrolsüz İrtifa Artışı / Atmosfer Dışı)", type: "Kritik Hata" },
+                { dt: "2042-10-21 21:05:01", pName: "Ay", f: 400, e: 150, m: 10, a: -0.82, stat: "Kararlı (Yörüngede Sabit)", type: "Kararlı" }
+            ];
+
+            // Charts
+            let liveChart, statusChart, planetChart;
+            let liveInterval = null;
+            let liveCounter = 0;
+
+            function initCharts() {
+                // Live Chart
+                const ctxLive = document.getElementById('liveChart').getContext('2d');
+                liveChart = new Chart(ctxLive, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [
+                            {
+                                label: 'İtki Gücü (G)',
+                                borderColor: '#06b6d4',
+                                backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                                data: [],
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 0
+                            },
+                            {
+                                label: 'Enerji (kW x 0.01)',
+                                borderColor: '#fbbf24',
+                                backgroundColor: 'transparent',
+                                data: [],
+                                tension: 0.4,
+                                borderDash: [5, 5],
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 0 },
+                        interaction: { intersect: false, mode: 'index' },
+                        scales: {
+                            y: { beginAtZero: true },
+                            x: { display: false }
+                        },
+                        plugins: { legend: { position: 'top', align: 'end' } }
+                    }
+                });
+
+                // Status Chart
+                const ctxStatus = document.getElementById('statusChart').getContext('2d');
+                statusChart = new Chart(ctxStatus, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Kararlı', 'Kritik Hata', 'Dalgalı'],
+                        datasets: [{
+                            data: [0, 0, 0],
+                            backgroundColor: ['#10b981', '#ef4444', '#fbbf24'],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: function(context) { return ' ' + context.label + ': ' + context.raw; } } }
+                        }
+                    }
+                });
+
+                // Planet Chart
+                const ctxPlanet = document.getElementById('planetChart').getContext('2d');
+                planetChart = new Chart(ctxPlanet, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Dünya', 'Mars', 'Ay'],
+                        datasets: [{
+                            label: 'Avg Net İvme',
+                            data: [0, 0, 0],
+                            backgroundColor: 'rgba(16, 185, 129, 0.4)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // Elements - Tabs
+            const btnTabDesign = document.getElementById('btn-tab-design');
+            const btnTabAnalysis = document.getElementById('btn-tab-analysis');
+            const viewDesign = document.getElementById('view-design');
+            const viewAnalysis = document.getElementById('view-analysis');
+
+            // Elements - Design View
+            const presetSelect = document.getElementById('preset-select');
+            const freqSlider = document.getElementById('freq-slider');
+            const energySlider = document.getElementById('energy-slider');
+            const massSlider = document.getElementById('mass-slider');
+            const freqVal = document.getElementById('freq-val');
+            const energyVal = document.getElementById('energy-val');
+            const massVal = document.getElementById('mass-val');
+            const statusBadge = document.getElementById('status-badge');
+            const statusText = document.getElementById('status-text');
+            const statusIndicator = statusBadge.querySelector('.status-indicator');
+            
+            const btnStart = document.getElementById('btn-start');
+            const btnStartText = document.getElementById('btn-start-text');
+            const btnAiPredict = document.getElementById('btn-ai-predict');
+            const btnReset = document.getElementById('btn-reset');
+            
+            const terminal = document.getElementById('terminal-output');
+            const sysTimeStr = document.getElementById('sys-time');
+            const planetSelect = document.getElementById('planet-select');
+
+            // Elements - Analysis View
+            const filterPlanet = document.getElementById('filter-planet');
+            const filterStatus = document.getElementById('filter-status');
+            const tableBody = document.getElementById('log-table-body');
+            const tableCountInfo = document.getElementById('table-count-info');
+            const btnExportCsv = document.getElementById('btn-export-csv');
+            
+            const defaults = { freq: 550, energy: 250, mass: 50 };
+            let isRunning = false;
+            let currentFilteredData = [];
+
+            // Initialize charts
+            initCharts();
+
+            // Blink Cursor Element for Terminal
+            const cursorSpan = document.createElement('div');
+            cursorSpan.className = 'blink-cursor inline-block ml-1 h-3';
+            clearTerminal(); // Start clean with cursor
+
+            // ---- PRESET LOGIC ----
+            presetSelect.addEventListener('change', (e) => {
+                if (isRunning) return;
+                const val = e.target.value;
+                if (val === 'eco') {
+                    freqSlider.value = 300; energySlider.value = 60; massSlider.value = 15;
+                } else if (val === 'hyper') {
+                    freqSlider.value = 850; energySlider.value = 450; massSlider.value = 90;
+                } else if (val === 'overheat') {
+                    freqSlider.value = 950; energySlider.value = 480; massSlider.value = 20;
+                } else {
+                    freqSlider.value = defaults.freq; energySlider.value = defaults.energy; massSlider.value = defaults.mass;
+                }
+                
+                freqVal.textContent = freqSlider.value;
+                energyVal.textContent = energySlider.value;
+                massVal.textContent = massSlider.value;
+            });
+
+            // ---- TAB LOGIC ----
+            function switchTab(target) {
+                if(target === 'design') {
+                    btnTabDesign.classList.replace('tab-inactive', 'tab-active');
+                    btnTabAnalysis.classList.replace('tab-active', 'tab-inactive');
+                    
+                    viewAnalysis.classList.remove('view-visible');
+                    viewAnalysis.classList.add('view-hidden');
+                    
+                    setTimeout(() => {
+                        viewDesign.classList.remove('view-hidden');
+                        viewDesign.classList.add('view-visible');
+                    }, 200); 
+                    
+                } else {
+                    btnTabAnalysis.classList.replace('tab-inactive', 'tab-active');
+                    btnTabDesign.classList.replace('tab-active', 'tab-inactive');
+                    
+                    viewDesign.classList.remove('view-visible');
+                    viewDesign.classList.add('view-hidden');
+                    
+                    setTimeout(() => {
+                        viewAnalysis.classList.remove('view-hidden');
+                        viewAnalysis.classList.add('view-visible');
+                        renderAnalysis();
+                    }, 200);
+                }
+            }
+            btnTabDesign.addEventListener('click', () => switchTab('design'));
+            btnTabAnalysis.addEventListener('click', () => switchTab('analysis'));
+
+
+            // ---- ANALYSIS LOGIC ----
+            function renderAnalysis() {
+                const pFilter = filterPlanet.value;
+                const sFilter = filterStatus.value;
+                
+                currentFilteredData = testLogs.filter(log => {
+                    const matchPlanet = pFilter === 'all' || log.pName === pFilter;
+                    const matchStatus = sFilter === 'all' || log.type === sFilter;
+                    return matchPlanet && matchStatus;
+                });
+                
+                tableBody.innerHTML = '';
+                currentFilteredData.forEach(log => {
+                    let badgeClass = 'text-slate-400';
+                    if(log.type === 'Kararlı') badgeClass = 'text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded';
+                    if(log.type === 'Kritik Hata') badgeClass = 'text-red-400 bg-red-400/10 px-2 py-0.5 rounded';
+                    if(log.type === 'Dalgalı') badgeClass = 'text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded';
+
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-slate-800/50 transition-colors duration-200';
+                    row.innerHTML = `
+                        <td class="px-4 py-3 whitespace-nowrap">${log.dt}</td>
+                        <td class="px-4 py-3">${log.pName}</td>
+                        <td class="px-4 py-3 text-right">${log.f}</td>
+                        <td class="px-4 py-3 text-right">${log.e}</td>
+                        <td class="px-4 py-3 text-right">${log.m}</td>
+                        <td class="px-4 py-3 text-right">${log.a.toFixed(2)}</td>
+                        <td class="px-4 py-3"><span class="${badgeClass}">${log.stat}</span></td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                tableCountInfo.textContent = `Gösterilen: ${currentFilteredData.length}`;
+                updateAnalysisCharts(currentFilteredData);
+            }
+
+            function updateAnalysisCharts(data) {
+                let stable = 0, error = 0, wave = 0;
+                let pSums = { 'Dünya': 0, 'Mars': 0, 'Ay': 0 };
+                let pCounts = { 'Dünya': 0, 'Mars': 0, 'Ay': 0 };
+
+                data.forEach(log => {
+                    if(log.type === 'Kararlı') stable++;
+                    else if(log.type === 'Dalgalı') wave++;
+                    else error++;
+
+                    if(pSums[log.pName] !== undefined) {
+                        pSums[log.pName] += log.a;
+                        pCounts[log.pName]++;
+                    }
+                });
+
+                statusChart.data.datasets[0].data = [stable, error, wave];
+                statusChart.update();
+
+                planetChart.data.datasets[0].data = [
+                    pCounts['Dünya'] ? (pSums['Dünya']/pCounts['Dünya']) : 0,
+                    pCounts['Mars'] ? (pSums['Mars']/pCounts['Mars']) : 0,
+                    pCounts['Ay'] ? (pSums['Ay']/pCounts['Ay']) : 0
+                ];
+                planetChart.update();
+            }
+
+            filterPlanet.addEventListener('change', renderAnalysis);
+            filterStatus.addEventListener('change', renderAnalysis);
+
+            // CSV Export logic
+            btnExportCsv.addEventListener('click', () => {
+                if (currentFilteredData.length === 0) {
+                    alert("İndirilecek veri bulunamadı.");
+                    return;
+                }
+                
+                let csvContent = "Tarih/Saat,Gezegen,Frekans (Hz),Enerji (kW),Kutle Yogunlugu,Net Ivme,Durum\n";
+                
+                currentFilteredData.forEach(log => {
+                    // Wrap strings in quotes in case of commas
+                    const row = `"${log.dt}","${log.pName}","${log.f}","${log.e}","${log.m}","${log.a.toFixed(2)}","${log.stat}"`;
+                    csvContent += row + "\n";
+                });
+                
+                // Add BOM for UTF-8 Excel compatibility
+                const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+                const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.setAttribute("href", url);
+                link.setAttribute("download", "gravitech_analiz_raporu.csv");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+
+
+            // ---- TASARIM LABI LOGIC ----
+            setInterval(() => {
+                const now = new Date();
+                sysTimeStr.textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+            }, 1000);
+
+            function logOutput(msg, type = 'info', isAi = false) {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('tr-TR', { hour12: false }) + '.' + now.getMilliseconds().toString().padStart(3, '0');
+                
+                let colorClass = 'text-slate-300';
+                if (type === 'success') colorClass = 'text-green-500';
+                else if (type === 'warn') colorClass = 'text-yellow-500';
+                else if (type === 'error') colorClass = 'text-red-500';
+                else if (type === 'system') colorClass = 'text-cyber-accent';
+                
+                const div = document.createElement('div');
+                div.className = `mb-1 ${colorClass} transition-opacity duration-300 opacity-0`;
+                
+                if (isAi) {
+                    div.className = `mb-1 text-yellow-300 font-bold drop-shadow-[0_0_8px_rgba(253,224,71,0.8)] transition-opacity duration-300 opacity-0`;
+                    div.innerHTML = `<span class="text-slate-600 font-normal drop-shadow-none">[${timeStr}]</span> ${msg}`;
+                } else {
+                    div.innerHTML = `<span class="text-slate-600">[${timeStr}]</span> ${msg}`;
+                }
+                
+                if (terminal.contains(cursorSpan)) terminal.removeChild(cursorSpan);
+                terminal.appendChild(div);
+                terminal.appendChild(cursorSpan);
+                
+                // Fade in effect
+                requestAnimationFrame(() => {
+                    div.classList.remove('opacity-0');
+                    div.classList.add('opacity-100');
+                });
+                
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+
+            function clearTerminal() {
+                terminal.innerHTML = '';
+                
+                const initialDiv = document.createElement('div');
+                initialDiv.className = 'text-cyber-accent mb-2';
+                initialDiv.textContent = 'GraviTech OS [Sürüm 9.0.2]';
+                
+                const copyDiv = document.createElement('div');
+                copyDiv.className = 'text-slate-500 mb-4';
+                copyDiv.textContent = '(c) 2042 Antigravity Engineering. Tüm hakları saklıdır.';
+                
+                const waitDiv = document.createElement('div');
+                waitDiv.className = 'text-yellow-500 mb-2 inline-block';
+                waitDiv.textContent = '>> Sistem hazır. Kullanıcı girdisi bekleniyor';
+                
+                terminal.appendChild(initialDiv);
+                terminal.appendChild(copyDiv);
+                terminal.appendChild(waitDiv);
+                terminal.appendChild(cursorSpan);
+            }
+
+            function setStatus(text, state) {
+                statusText.textContent = text;
+                statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide transition-colors duration-500';
+                statusIndicator.className = 'w-2 h-2 rounded-full mr-2 transition-colors duration-500';
+                switch(state) {
+                    case 'idle':
+                        statusBadge.classList.add('bg-slate-700', 'text-slate-300', 'border', 'border-slate-600');
+                        statusIndicator.classList.add('bg-slate-400', 'animate-pulse');
+                        break;
+                    case 'stable':
+                        statusBadge.classList.add('bg-emerald-900/50', 'text-emerald-400', 'border', 'border-emerald-700');
+                        statusIndicator.classList.add('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+                        break;
+                    case 'warn':
+                        statusBadge.classList.add('bg-amber-900/50', 'text-amber-400', 'border', 'border-amber-700');
+                        statusIndicator.classList.add('bg-amber-400', 'animate-pulse', 'shadow-[0_0_8px_#fbbf24]');
+                        break;
+                    case 'error':
+                        statusBadge.classList.add('bg-red-900/50', 'text-red-400', 'border', 'border-red-700', 'animate-pulse');
+                        statusIndicator.classList.add('bg-red-500', 'shadow-[0_0_8px_#ef4444]');
+                        break;
+                }
+            }
+
+            [freqSlider, energySlider, massSlider].forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    if (e.target.id === 'freq-slider') freqVal.textContent = e.target.value;
+                    if (e.target.id === 'energy-slider') energyVal.textContent = e.target.value;
+                    if (e.target.id === 'mass-slider') massVal.textContent = e.target.value;
+                    
+                    // Reset preset select if user manually changes slider
+                    presetSelect.value = 'default';
+                });
+            });
+
+            btnReset.addEventListener('click', () => {
+                if (isRunning) return;
+                freqSlider.value = defaults.freq;
+                energySlider.value = defaults.energy;
+                massSlider.value = defaults.mass;
+                freqVal.textContent = defaults.freq;
+                energyVal.textContent = defaults.energy;
+                massVal.textContent = defaults.mass;
+                presetSelect.value = 'default';
+                
+                // Clear live chart
+                liveChart.data.labels = [];
+                liveChart.data.datasets[0].data = [];
+                liveChart.data.datasets[1].data = [];
+                liveChart.update();
+                
+                clearTerminal();
+                setStatus('Beklemede', 'idle');
+            });
+
+            btnAiPredict.addEventListener('click', () => {
+                if (isRunning) return;
+                
+                const freq = parseFloat(freqSlider.value);
+                const energy = parseFloat(energySlider.value);
+                const mass = parseFloat(massSlider.value);
+                const g = parseFloat(planetSelect.value);
+                
+                let predictionMsg = "";
+                
+                if (energy < 50) {
+                    predictionMsg = "[AI TAHMİNİ] %99 İhtimalle Yetersiz Güç Arızası! Enerjiyi artırın.";
+                } else if (freq > 900 && energy > 400) {
+                    predictionMsg = "[AI TAHMİNİ] %92 İhtimalle Termal Kararsızlık Riski! Çekirdek frekansını düşürün.";
+                } else {
+                    predictionMsg = "[AI TAHMİNİ] %88 İhtimalle Kararlı Yörünge. Güvenle test edebilirsiniz.";
+                }
+                
+                logOutput(predictionMsg, 'info', true);
+            });
+
+            btnStart.addEventListener('click', () => {
+                if (isRunning) return;
+                
+                const freq = parseFloat(freqSlider.value);
+                const energy = parseFloat(energySlider.value);
+                const mass = parseFloat(massSlider.value);
+                const g = parseFloat(planetSelect.value);
+                const pName = planetSelect.options[planetSelect.selectedIndex].text.split(' ')[0];
+
+                isRunning = true;
+                btnStartText.innerHTML = 'Çalışıyor...';
+                const spinner = document.createElement('svg');
+                spinner.className = "w-4 h-4 sm:w-5 sm:h-5 mr-1 animate-spin";
+                spinner.setAttribute("fill", "none");
+                spinner.setAttribute("viewBox", "0 0 24 24");
+                spinner.innerHTML = '<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>';
+                btnStart.prepend(spinner);
+                
+                btnStart.classList.replace('bg-cyber-green', 'bg-emerald-600');
+                btnStart.classList.add('cursor-not-allowed', 'opacity-80');
+                [freqSlider, energySlider, massSlider, planetSelect, presetSelect, btnReset, btnAiPredict].forEach(el => el.disabled = true);
+                
+                clearTerminal();
+                
+                const F_anti = (freq * mass) / 5000;
+                const a_net = F_anti - g;
+                
+                let finalStatusText = "";
+                let finalStatusState = "";
+                let finalLogMsg = "";
+                let finalLogType = "";
+                let baseType = "";
+
+                if (energy < 50) {
+                    finalStatusText = "Kritik Hata (Yetersiz Güç)";
+                    finalStatusState = "error";
+                    finalLogMsg = "[TEHLİKE] Yetersiz güç nedeniyle motor başlatılamadı!";
+                    finalLogType = "error";
+                    baseType = "Kritik Hata";
+                } else if (freq > 900 && energy > 400) {
+                    finalStatusText = "Dalgalı (Termal Kararsızlık)";
+                    finalStatusState = "warn";
+                    finalLogMsg = "[UYARI] Çekirdek aşırı ısındı. Termal kararsızlık!";
+                    finalLogType = "warn";
+                    baseType = "Dalgalı";
+                } else if (a_net < -1) {
+                    finalStatusText = "Kritik Hata (Çöküş / Yere Çakılma)";
+                    finalStatusState = "error";
+                    finalLogMsg = "[TEHLİKE] Yetersiz itki gücü nedeniyle platform yere çakıldı!";
+                    finalLogType = "error";
+                    baseType = "Kritik Hata";
+                } else if (a_net > 1) {
+                    finalStatusText = "Kritik Hata (Kontrolsüz İrtifa Artışı / Atmosfer Dışı)";
+                    finalStatusState = "error";
+                    finalLogMsg = "[TEHLİKE] Aşırı itme gücü! Kontrolsüz irtifa artışı!";
+                    finalLogType = "error";
+                    baseType = "Kritik Hata";
+                } else {
+                    finalStatusText = "Kararlı (Yörüngede Sabit)";
+                    finalStatusState = "stable";
+                    finalLogMsg = "[BAŞARILI] Kararlı yörünge elde edildi!";
+                    finalLogType = "success";
+                    baseType = "Kararlı";
+                }
+
+                // Reset and start live chart
+                liveChart.data.labels = [];
+                liveChart.data.datasets[0].data = [];
+                liveChart.data.datasets[1].data = [];
+                liveChart.update();
+                liveCounter = 0;
+                
+                if (liveInterval) clearInterval(liveInterval);
+                liveInterval = setInterval(() => {
+                    liveCounter++;
+                    liveChart.data.labels.push(liveCounter + "s");
+                    // Fluctuation logic
+                    let fNoise = (Math.random() - 0.5) * (F_anti * 0.1); 
+                    let eNoise = (Math.random() - 0.5) * (energy * 0.05); 
+                    
+                    if (baseType === "Dalgalı" && liveCounter > 10) {
+                        fNoise *= 3; eNoise *= 3; 
+                    } else if (baseType === "Kritik Hata" && liveCounter > 15) {
+                        fNoise = -F_anti; 
+                    }
+                    
+                    liveChart.data.datasets[0].data.push(Math.max(0, F_anti + fNoise));
+                    liveChart.data.datasets[1].data.push(Math.max(0, (energy + eNoise)*0.01)); 
+                    
+                    if(liveChart.data.labels.length > 20) {
+                        liveChart.data.labels.shift();
+                        liveChart.data.datasets[0].data.shift();
+                        liveChart.data.datasets[1].data.shift();
+                    }
+                    liveChart.update();
+                }, 250);
+                
+                setTimeout(() => { logOutput('[SİSTEM] Antigravite çekirdeği başlatılıyor...', 'system'); }, 500);
+                setTimeout(() => { logOutput(`[PARAMETRE] Hedef Yerçekimi: ${g} m/s²`); }, 1500);
+                setTimeout(() => { logOutput(`[ANALİZ] İtki gücü hesaplanıyor: ${F_anti.toFixed(2)} G`); }, 2500);
+                setTimeout(() => { logOutput('[DURUM] Motor durumu analiz ediliyor...'); }, 3500);
+                
+                setTimeout(() => {
+                    clearInterval(liveInterval);
+                    logOutput(finalLogMsg, finalLogType);
+                    setStatus(finalStatusText, finalStatusState);
+                    
+                    const pad = (n) => n.toString().padStart(2, '0');
+                    const d = new Date();
+                    const dateStr = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+                    
+                    testLogs.unshift({
+                        dt: dateStr,
+                        pName: pName,
+                        f: freq,
+                        e: energy,
+                        m: mass,
+                        a: a_net,
+                        stat: finalStatusText,
+                        type: baseType
+                    });
+
+                    // Reset UI
+                    isRunning = false;
+                    btnStart.querySelector('svg.animate-spin').remove(); 
+                    btnStartText.textContent = 'Simülasyon Başlat';
+                    const icon = document.createElement('svg');
+                    icon.className = "w-4 h-4 sm:w-5 sm:h-5 mr-1"; icon.setAttribute("fill", "none"); icon.setAttribute("stroke", "currentColor"); icon.setAttribute("viewBox", "0 0 24 24");
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>';
+                    btnStart.prepend(icon);
+
+                    btnStart.classList.replace('bg-emerald-600', 'bg-cyber-green');
+                    btnStart.classList.remove('cursor-not-allowed', 'opacity-80');
+                    [freqSlider, energySlider, massSlider, planetSelect, presetSelect, btnReset, btnAiPredict].forEach(el => el.disabled = false);
+
+                    if (viewAnalysis.classList.contains('view-visible')) {
+                        renderAnalysis();
+                    }
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+</html>
