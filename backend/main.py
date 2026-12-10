@@ -1,9 +1,12 @@
 """Local FastAPI service for reproducible experimental simulations."""
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pathlib import Path
+from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.1.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.3.0")
 
 
 class SimulationRequest(BaseModel):
@@ -24,6 +27,42 @@ def health():
 @app.post("/simulate")
 def run_simulation(req: SimulationRequest):
     try:
-        return simulate(SimulationInput(**req.model_dump()))
+        result = simulate(SimulationInput(**req.model_dump()))
+        result["experiment_id"] = database.save(req.model_dump(), result)
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/experiments")
+def experiments():
+    return database.history()
+
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "simulation.html")
+
+
+@app.get("/legacy", include_in_schema=False)
+def legacy():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "index.html")
+
+
+from .thermal import thermal
+
+class ThermalRequest(BaseModel):
+    power_w: float = Field(default=10000, ge=0, le=10000000)
+    loss_fraction: float = Field(default=0.2, ge=0, le=1)
+    capacity_j_k: float = Field(default=10000, ge=1, le=1e9)
+    cooling_w_k: float = Field(default=50, ge=0, le=1e6)
+    ambient_c: float = Field(default=20, ge=-273.15, le=1000)
+    initial_c: float = Field(default=20, ge=-273.15, le=1000)
+    duration_s: float = Field(default=60, ge=0, le=3600)
+
+@app.post("/thermal")
+def run_thermal(req: ThermalRequest):
+    try:
+        return thermal(**req.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
