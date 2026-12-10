@@ -17,7 +17,7 @@ def test_simulation_persists(tmp_path, monkeypatch):
 def test_dashboard():
     with TestClient(app) as client:
         assert client.get("/").status_code == 200
-        assert "GraviTech Suite 0.8" in client.get("/").text
+        assert "GraviTech Suite 0.9" in client.get("/").text
 
 def test_analytics(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB", tmp_path / "analytics.sqlite3")
