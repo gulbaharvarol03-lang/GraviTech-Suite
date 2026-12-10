@@ -39,11 +39,13 @@ def experiments():
     return database.history()
 
 
+@app.head("/", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 def dashboard():
     return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "simulation.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
 @app.get("/logo.svg", include_in_schema=False)
 def logo():
     return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "logo.svg", media_type="image/svg+xml")
