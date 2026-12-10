@@ -6,7 +6,7 @@ from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.6.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.7.0")
 
 
 class SimulationRequest(BaseModel):
@@ -109,3 +109,10 @@ def ml_predict(req: PredictionRequest):
     motion = simulate(SimulationInput(planet=req.planet, mass_kg=req.mass_kg, thrust_newtons=req.thrust_newtons, initial_altitude_m=10, duration_s=req.duration_s, step_s=.5))
     heat = thermal(req.power_w, req.loss_fraction, 10000, req.cooling_w_k, 20, 20, req.duration_s)
     return {"source": "synthetic", "prediction": predict(row), "reference": {"net_acceleration_m_s2": motion["net_acceleration_m_s2"], "final_altitude_m": motion["points"][-1]["altitude_m"], "final_temperature_c": heat["final_temperature_c"]}}
+
+
+from .analytics import analyze
+
+@app.get("/analytics")
+def analytics(planet: Literal["earth", "mars", "moon"] | None = None, landed: bool | None = None):
+    return analyze(database.history(), planet, landed)
