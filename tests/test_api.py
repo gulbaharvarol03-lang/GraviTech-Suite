@@ -42,3 +42,12 @@ def test_reports(tmp_path, monkeypatch):
         assert csv.status_code == 200
         assert "mars" in csv.text
         assert "mars" not in client.get("/reports/csv?planet=earth").text
+
+
+def test_public_routes():
+    with TestClient(app) as client:
+        assert client.head("/").status_code == 200
+        assert client.get("/favicon.ico").status_code == 200
+        assert client.get("/logo.svg").status_code == 200
+        assert client.get("/legacy").status_code == 404
+        assert client.get("/health").json()["status"] == "ok"
