@@ -17,7 +17,7 @@ def test_simulation_persists(tmp_path, monkeypatch):
 def test_dashboard():
     with TestClient(app) as client:
         assert client.get("/").status_code == 200
-        assert "GraviTech Suite 0.7" in client.get("/").text
+        assert "GraviTech Suite 0.8" in client.get("/").text
 
 def test_analytics(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB", tmp_path / "analytics.sqlite3")
@@ -29,3 +29,16 @@ def test_analytics(tmp_path, monkeypatch):
         assert data["count"] == 1
         assert data["metrics"]["altitude_m"]["std"] == 0
         assert client.get("/analytics?planet=invalid").status_code == 422
+
+def test_reports(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB", tmp_path / "reports.sqlite3")
+    with TestClient(app) as client:
+        assert client.get("/reports/pdf").content.startswith(b"%PDF")
+        assert client.post("/simulate", json={"planet":"mars"}).status_code == 200
+        pdf = client.get("/reports/pdf?planet=mars")
+        assert pdf.status_code == 200
+        assert pdf.content.startswith(b"%PDF")
+        csv = client.get("/reports/csv?planet=mars")
+        assert csv.status_code == 200
+        assert "mars" in csv.text
+        assert "mars" not in client.get("/reports/csv?planet=earth").text
