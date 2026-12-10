@@ -44,9 +44,9 @@ def dashboard():
     return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "simulation.html")
 
 
-@app.get("/legacy", include_in_schema=False)
-def legacy():
-    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "index.html")
+@app.get("/logo.svg", include_in_schema=False)
+def logo():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "logo.svg", media_type="image/svg+xml")
 
 
 from .thermal import thermal
