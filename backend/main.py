@@ -1,9 +1,12 @@
 """Local FastAPI service for reproducible experimental simulations."""
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pathlib import Path
+from . import database
 from pydantic import BaseModel, Field
 from .physics_engine import SimulationInput, simulate
 
-app = FastAPI(title="GraviTech Simulation API", version="0.1.0")
+app = FastAPI(title="GraviTech Simulation API", version="0.2.0")
 
 
 class SimulationRequest(BaseModel):
@@ -24,6 +27,23 @@ def health():
 @app.post("/simulate")
 def run_simulation(req: SimulationRequest):
     try:
-        return simulate(SimulationInput(**req.model_dump()))
+        result = simulate(SimulationInput(**req.model_dump()))
+        result["experiment_id"] = database.save(req.model_dump(), result)
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/experiments")
+def experiments():
+    return database.history()
+
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "simulation.html")
+
+
+@app.get("/legacy", include_in_schema=False)
+def legacy():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "index.html")
